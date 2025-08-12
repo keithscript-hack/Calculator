@@ -1,0 +1,114 @@
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local Chat = game:GetService("StarterGui")
+
+local old = game.CoreGui:FindFirstChild("CalcGUI")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CalcGUI"
+gui.Parent = game.CoreGui
+gui.ResetOnSpawn = false
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 330)
+frame.Position = UDim2.new(0.35, 0, 0.35, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 15)
+corner.Parent = frame
+
+local madeByLabel = Instance.new("TextLabel")
+madeByLabel.Size = UDim2.new(1, 0, 0, 20)
+madeByLabel.Position = UDim2.new(0, 0, 0, 5)
+madeByLabel.BackgroundTransparency = 1
+madeByLabel.Text = "Made by: INC0MU_LEADER4"
+madeByLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+madeByLabel.Font = Enum.Font.SourceSansItalic
+madeByLabel.TextScaled = true
+madeByLabel.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 25)
+title.Position = UDim2.new(0, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+title.Text = "Advanced Calculator"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.SourceSansBold
+title.TextScaled = true
+title.Parent = frame
+
+local output = Instance.new("TextBox")
+output.Size = UDim2.new(1, -8, 0, 40)
+output.Position = UDim2.new(0, 4, 0, 65)
+output.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+output.TextColor3 = Color3.fromRGB(255, 255, 255)
+output.TextScaled = true
+output.Font = Enum.Font.SourceSans
+output.ClearTextOnFocus = false
+output.Text = ""
+output.Parent = frame
+
+local clickSound = Instance.new("Sound")
+clickSound.SoundId = "rbxassetid://12221967"
+clickSound.Volume = 1
+clickSound.Parent = frame
+
+local buttons = {
+    {"7","8","9","/","^"},
+    {"4","5","6","*","√"},
+    {"1","2","3","-","("},
+    {"0",".","=","+",")"},
+    {"C","%"}
+}
+
+local buttonHeight = 40
+local buttonWidth = 40
+local spacing = 4
+
+for row = 1, #buttons do
+    for col = 1, #buttons[row] do
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0, buttonWidth, 0, buttonHeight)
+        btn.Position = UDim2.new(0, (col-1)*(buttonWidth+spacing)+5, 0, 110 + (row-1)*(buttonHeight+spacing))
+        btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        btn.TextScaled = true
+        btn.Font = Enum.Font.SourceSansBold
+        btn.Text = buttons[row][col]
+        btn.Parent = frame
+
+        btn.MouseButton1Click:Connect(function()
+            clickSound:Play()
+            if btn.Text == "=" then
+                local expr = output.Text
+                expr = expr:gsub("√%((.-)%)", "math.sqrt(%1)")
+                expr = expr:gsub("√([%d%.]+)", "math.sqrt(%1)")
+                expr = expr:gsub("(%d+)%^([%d%.]+)", "math.pow(%1,%2)")
+                local success, result = pcall(function()
+                    return loadstring("return "..expr)()
+                end)
+                if success and result ~= nil then
+                    output.Text = tostring(result)
+                    -- Send chat message with the answer
+                    game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage", {
+                        Text = "Calculator result: "..tostring(result);
+                        Color = Color3.new(1,1,0);
+                    })
+                    -- Or you can do this if you want it to appear as your chat message:
+                    -- game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(tostring(result), "All")
+                else
+                    output.Text = "Error"
+                end
+            elseif btn.Text == "C" then
+                output.Text = ""
+            else
+                output.Text = output.Text .. btn.Text
+            end
+        end)
+    end
+end
